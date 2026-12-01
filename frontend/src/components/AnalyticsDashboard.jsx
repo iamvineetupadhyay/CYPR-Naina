@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, BarElement, Title, Tooltip, Legend, ArcElement } from 'chart.js';
+import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, BarElement, Title, Tooltip, Legend, ArcElement, Filler } from 'chart.js';
 import { Line, Doughnut } from 'react-chartjs-2';
 import { Download } from 'lucide-react';
 import { fetchAllBreaches } from '../services/api';
@@ -13,26 +13,28 @@ ChartJS.register(
   Title,
   Tooltip,
   Legend,
-  ArcElement
+  ArcElement,
+  Filler
 );
 
 export default function AnalyticsDashboard() {
   const [breaches, setBreaches] = useState([]);
 
   useEffect(() => {
-    fetchAllBreaches().then(setBreaches);
+    fetchAllBreaches().then(setBreaches).catch(() => {});
   }, []);
 
   const breachTimelineData = {
-    labels: ['2012', '2013', '2016', '2019', '2021', '2023', '2024'],
+    labels: ['2012', '2014', '2016', '2019', '2021', '2023', '2024'],
     datasets: [
       {
-        label: 'Public Expositions (Millions)',
+        label: 'Exposures (Millions)',
         data: [68.6, 152.4, 164.6, 910.1, 450.0, 620.0, 780.0],
-        borderColor: '#c96442',
-        backgroundColor: 'rgba(201, 100, 66, 0.1)',
-        tension: 0.4,
+        borderColor: '#38bdf8',
+        backgroundColor: 'rgba(56, 189, 248, 0.08)',
+        tension: 0.3,
         fill: true,
+        pointBackgroundColor: '#38bdf8',
       },
     ],
   };
@@ -42,9 +44,9 @@ export default function AnalyticsDashboard() {
     datasets: [
       {
         data: [42, 38, 25, 18, 12],
-        backgroundColor: ['#ef4444', '#c96442', '#f59e0b', '#10b981', '#6366f1'],
+        backgroundColor: ['#f43f5e', '#f59e0b', '#38bdf8', '#10b981', '#818cf8'],
         borderWidth: 1,
-        borderColor: '#ffffff',
+        borderColor: '#0b0e14',
       },
     ],
   };
@@ -53,12 +55,12 @@ export default function AnalyticsDashboard() {
     responsive: true,
     plugins: {
       legend: {
-        labels: { color: '#44403c', font: { family: 'JetBrains Mono', size: 11 } },
+        labels: { color: '#94a3b8', font: { family: 'JetBrains Mono', size: 11 } },
       },
     },
     scales: {
-      x: { grid: { color: '#f5f2eb' }, ticks: { color: '#78716c', font: { family: 'JetBrains Mono' } } },
-      y: { grid: { color: '#f5f2eb' }, ticks: { color: '#78716c', font: { family: 'JetBrains Mono' } } },
+      x: { grid: { color: 'rgba(255, 255, 255, 0.04)' }, ticks: { color: '#64748b', font: { family: 'JetBrains Mono' } } },
+      y: { grid: { color: 'rgba(255, 255, 255, 0.04)' }, ticks: { color: '#64748b', font: { family: 'JetBrains Mono' } } },
     },
   };
 
@@ -68,30 +70,22 @@ export default function AnalyticsDashboard() {
     )}`;
     const downloadAnchor = document.createElement('a');
     downloadAnchor.setAttribute('href', jsonString);
-    downloadAnchor.setAttribute('download', `cypr_report_${Date.now()}.json`);
+    downloadAnchor.setAttribute('download', `cypr_breach_data_${Date.now()}.json`);
     document.body.appendChild(downloadAnchor);
     downloadAnchor.click();
     downloadAnchor.remove();
   };
 
   return (
-    <div className="space-y-6 animate-fadeIn max-w-xl mx-auto py-4">
-      
-      {/* Tool Title */}
-      <div className="text-center">
-        <h2 className="text-2xl font-extrabold text-stone-900 tracking-tight font-heading">
-          Threat Analytics & Reports
-        </h2>
-      </div>
-
-      <div className="claude-card p-6 space-y-4 shadow-sm">
+    <div className="space-y-5">
+      <div className="bg-slate-900/60 border border-slate-800 rounded-lg p-5 space-y-4">
         <div className="flex items-center justify-between">
-          <div className="text-[11px] font-mono font-bold text-[#c96442] uppercase tracking-widest">
-            EXPOSURE TIMELINE TREND
-          </div>
+          <span className="text-xs font-mono font-semibold text-slate-300">
+            COMPROMISE VOLUME TIMELINE
+          </span>
           <button
             onClick={handleExportJSON}
-            className="px-3 py-1.5 claude-btn-primary font-mono text-xs font-bold rounded-lg transition flex items-center gap-1.5"
+            className="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-mono text-xs px-3 py-1.5 rounded transition flex items-center gap-1.5 cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
             Export JSON
@@ -100,12 +94,23 @@ export default function AnalyticsDashboard() {
         <Line data={breachTimelineData} options={chartOptions} />
       </div>
 
-      <div className="claude-card p-6 space-y-4 shadow-sm">
-        <div className="text-[11px] font-mono font-bold text-[#c96442] uppercase tracking-widest">
-          COMPROMISED DATA VECTOR BREAKDOWN
-        </div>
-        <div className="w-56 mx-auto py-2">
-          <Doughnut data={dataTypeData} options={{ plugins: { legend: { labels: { color: '#44403c', font: { family: 'JetBrains Mono' } } } } }} />
+      <div className="bg-slate-900/60 border border-slate-800 rounded-lg p-5 space-y-3">
+        <span className="text-xs font-mono font-semibold text-slate-300 block">
+          COMPROMISED DATA TYPES DISTRIBUTION
+        </span>
+        <div className="max-w-[260px] mx-auto py-2">
+          <Doughnut 
+            data={dataTypeData} 
+            options={{
+              responsive: true,
+              plugins: {
+                legend: {
+                  position: 'bottom',
+                  labels: { color: '#94a3b8', font: { family: 'JetBrains Mono', size: 10 } }
+                }
+              }
+            }} 
+          />
         </div>
       </div>
 

@@ -9,7 +9,7 @@ import org.jsoup.select.Elements;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -33,7 +33,7 @@ public class PublicBreachScraperService {
         try {
             Document doc = Jsoup.connect(WIKIPEDIA_BREACH_URL)
                     .userAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) CYPR-Naina-Engine/1.0")
-                    .timeout(10000)
+                    .timeout(5000)
                     .get();
 
             Elements tables = doc.select("table.wikitable");
@@ -46,24 +46,25 @@ public class PublicBreachScraperService {
                     Elements cols = row.select("td");
 
                     if (cols.size() >= 4) {
-                        String title = cols.get(0).text().trim();
+                        String title = truncate(cols.get(0).text().trim(), 250);
                         String recordsText = cols.get(1).text().replaceAll("[^0-9]", "");
                         String year = cols.get(2).text().replaceAll("[^0-9]", "");
-                        String description = cols.get(3).text().trim();
+                        String description = truncate(cols.get(3).text().trim(), 1950);
 
                         if (!title.isEmpty() && breachRepository.findByTitleIgnoreCase(title).isEmpty()) {
                             PublicBreachRecord record = new PublicBreachRecord();
                             record.setTitle(title);
                             record.setDomain(extractDomainFromTitle(title));
-                            record.setBreachDate(year.length() == 4 ? year + "-01-01" : "2020-01-01");
+                            record.setBreachDate(year.length() >= 4 ? year.substring(0, 4) + "-01-01" : "2020-01-01");
 
-                            long count = recordsText.isEmpty() ? 50000000L : Long.parseLong(recordsText);
+                            long count = parseSafeLong(recordsText, 50000000L);
                             record.setPwnCount(count);
                             record.setDescription(description.isEmpty() ? "Publicly disclosed data breach." : description);
                             record.setDataClasses("Email addresses, Passwords, Usernames");
                             record.setVerified(true);
                             record.setSeverity(count > 100000000L ? "CRITICAL" : "HIGH");
                             record.setSourceUrl(WIKIPEDIA_BREACH_URL);
+                            record.setScrapedAt(LocalDateTime.now());
 
                             scrapedRecords.add(breachRepository.save(record));
                         }
@@ -111,12 +112,29 @@ public class PublicBreachScraperService {
                 record.setDataClasses((String) data[6]);
                 record.setVerified(true);
                 record.setSourceUrl(WIKIPEDIA_BREACH_URL);
+                record.setScrapedAt(LocalDateTime.now());
 
                 seedList.add(breachRepository.save(record));
             }
         }
 
         return seedList;
+    }
+
+    private long parseSafeLong(String digits, long fallback) {
+        if (digits == null || digits.isEmpty() || digits.length() > 15) {
+            return fallback;
+        }
+        try {
+            return Long.parseLong(digits);
+        } catch (NumberFormatException e) {
+            return fallback;
+        }
+    }
+
+    private String truncate(String value, int maxLen) {
+        if (value == null) return "";
+        return value.length() <= maxLen ? value : value.substring(0, maxLen);
     }
 
     private String extractDomainFromTitle(String title) {

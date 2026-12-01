@@ -21,7 +21,7 @@
 
 ## 📌 Executive Summary
 
-**CYPR NAINA ENGINE** is a full-stack, enterprise-grade ethical breach monitoring and threat intelligence platform. Built to address global credential harvesting, identity exposure, and domain security risks, CYPR NAINA combines zero-knowledge **k-Anonymity Cryptography**, a toggleable **Dual Engine Architecture** (XposedOrNot SDK ↔ Local H2 Database), an automated **JSoup Web Crawler**, and mandatory **Google OAuth2 Access Control**.
+**CYPR NAINA ENGINE** is a full-stack, enterprise-grade ethical breach monitoring and threat intelligence platform. Built to address global credential harvesting, identity exposure, and domain security risks, CYPR NAINA combines zero-knowledge **k-Anonymity Cryptography**, a toggleable **Dual Engine Architecture** (XposedOrNot SDK ↔ Local H2 Database), an automated **JSoup Web Crawler**, and instant **Direct Access Architecture**.
 
 The system dynamically aggregates over **8.98 Billion+ Exposed Records** harvested from major historical disclosures (Yahoo 3B, Aadhaar 1.1B, First American 885M, Verifications.io 763M, LinkedIn 700M, Facebook 533M) directly from live database queries with sub-50ms latency.
 
@@ -29,7 +29,7 @@ The system dynamically aggregates over **8.98 Billion+ Exposed Records** harvest
 
 ## ✨ Key Features
 
-- 🔑 **Mandatory Google OAuth2 Gate**: Enterprise-grade identity access control powered by Google Identity Services (`gsi/client`) to prevent unauthenticated bot abuse.
+- 🔓 **Direct Engine Access**: Frictionless, instant access to all threat intelligence tools without authentication barriers or sign-in walls.
 - 🛡️ **Dual-Engine Identity Scanner**: Seamless toggle between:
   - **XposedOrNot Global SDK Engine**: Official `com.xposedornot` Java SDK connection governed by a 10 req/min sliding-window rate limiter.
   - **Local Engine H2 Database**: Zero-latency, unrestricted local fuzzy matching against indexed breach repositories.
@@ -132,7 +132,7 @@ npm run dev
 ## 🛠️ Technology Stack
 
 - **Backend**: Java 21 LTS, Spring Boot 3.2.3, Spring Data JPA, H2 In-Memory DB, JSoup 1.17+, Apache Commons Codec, `com.xposedornot` Java SDK.
-- **Frontend**: React 18.2, Vite 5.0, Tailwind CSS 3.4, Lucide React Icons, Google Identity Services SDK (`gsi/client`), Axios.
+- **Frontend**: React 18.2, Vite 5.0, Tailwind CSS 3.4, Lucide React Icons, Axios.
 - **DevOps**: Docker, Docker Compose, Nginx, GitHub Actions CI/CD ready.
 - **Head of Department**: **Prof. Vipin Kr. Kushwaha** *(HOD CSE/IT)*
 - **Affiliation**: Dr. A.P.J. Abdul Kalam Technical University (AKTU), Lucknow

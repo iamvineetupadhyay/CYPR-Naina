@@ -29,24 +29,29 @@ public class BreachApiController {
     private RateLimitingService rateLimitingService;
 
     /**
-     * Rate Limit Status Endpoint
+     * Read-only Rate Limit Status Endpoint
      */
     @GetMapping("/user/rate-limit")
     public ResponseEntity<Map<String, Object>> getRateLimitStatus(
             @RequestParam(defaultValue = "default_user") String userKey,
             @RequestParam(defaultValue = "XPOSEDORNOT") String engineMode) {
-        Map<String, Object> status = rateLimitingService.checkAndConsumeQuota(userKey, engineMode);
+        Map<String, Object> status = rateLimitingService.getQuotaStatus(userKey, engineMode);
         return ResponseEntity.ok(status);
     }
 
     /**
-     * Search Identity (Email / Username) with XON SDK vs Local Engine Toggle
+     * Search Identity (Email / Username / Domain) with XON SDK vs Local Engine Toggle
      */
     @GetMapping("/breach/search")
     public ResponseEntity<Map<String, Object>> searchIdentity(
             @RequestParam String query,
             @RequestParam(defaultValue = "default_user") String userKey,
             @RequestParam(defaultValue = "XPOSEDORNOT") String engineMode) {
+
+        String trimmedQuery = query == null ? "" : query.trim();
+        if (trimmedQuery.isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Query parameter is required"));
+        }
 
         Map<String, Object> quota = rateLimitingService.checkAndConsumeQuota(userKey, engineMode);
         if (!Boolean.TRUE.equals(quota.get("allowed"))) {
@@ -58,27 +63,36 @@ public class BreachApiController {
 
         Map<String, Object> result;
         if ("LOCAL".equalsIgnoreCase(engineMode)) {
-            // Local H2 DB Search
+            String lower = trimmedQuery.toLowerCase();
+            String domainPart = lower.contains("@") ? lower.substring(lower.indexOf('@') + 1) : lower;
+
             List<PublicBreachRecord> matches = breachRepository.findAll().stream()
-                    .filter(b -> b.getTitle().toLowerCase().contains(query.toLowerCase()) ||
-                            b.getDomain().toLowerCase().contains(query.toLowerCase()) ||
-                            b.getDescription().toLowerCase().contains(query.toLowerCase()))
+                    .filter(b -> containsIgnoreCase(b.getTitle(), lower)
+                            || containsIgnoreCase(b.getDomain(), lower)
+                            || containsIgnoreCase(b.getDescription(), lower)
+                            || (!domainPart.isEmpty() && (containsIgnoreCase(b.getDomain(), domainPart)
+                                    || containsIgnoreCase(b.getTitle(), domainPart))))
                     .toList();
 
             result = new HashMap<>();
-            result.put("query", query);
+            result.put("query", trimmedQuery);
+            result.put("identifier", trimmedQuery);
             result.put("isExposed", !matches.isEmpty());
             result.put("exposureCount", matches.size());
+            result.put("breachesCount", matches.size());
             result.put("breaches", matches);
             result.put("dataSource", "Local Engine H2 Database");
         } else {
-            // XposedOrNot Global SDK
-            result = freeSecurityApiService.searchIdentityExposure(query);
+            result = freeSecurityApiService.searchIdentityExposure(trimmedQuery);
             result.put("dataSource", "XposedOrNot Global Java SDK");
         }
 
         result.put("rateLimit", quota);
         return ResponseEntity.ok(result);
+    }
+
+    private boolean containsIgnoreCase(String field, String needle) {
+        return field != null && needle != null && !needle.isEmpty() && field.toLowerCase().contains(needle);
     }
 
     /**
@@ -88,12 +102,12 @@ public class BreachApiController {
     public ResponseEntity<Map<String, Object>> checkPassword(
             @RequestBody Map<String, String> body,
             @RequestParam(defaultValue = "default_user") String userKey) {
-        Map<String, Object> quota = rateLimitingService.checkAndConsumeQuota(userKey, "HIBP_HIGH_CAPACITY");
-
-        String password = body.getOrDefault("password", "");
+        String password = body != null ? body.getOrDefault("password", "") : "";
         if (password.isEmpty()) {
             return ResponseEntity.badRequest().body(Map.of("error", "Password field is required"));
         }
+
+        Map<String, Object> quota = rateLimitingService.checkAndConsumeQuota(userKey, "HIBP_HIGH_CAPACITY");
         Map<String, Object> result = freeSecurityApiService.checkPasswordPwnedStatus(password);
         result.put("rateLimit", quota);
         return ResponseEntity.ok(result);
@@ -106,6 +120,10 @@ public class BreachApiController {
     public ResponseEntity<Map<String, Object>> auditDomain(
             @RequestParam String domain,
             @RequestParam(defaultValue = "default_user") String userKey) {
+        if (domain == null || domain.trim().isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Domain parameter is required"));
+        }
+
         Map<String, Object> quota = rateLimitingService.checkAndConsumeQuota(userKey, "HIBP_HIGH_CAPACITY");
         Map<String, Object> result = freeSecurityApiService.auditDomainSecurity(domain);
         result.put("rateLimit", quota);
@@ -139,7 +157,6 @@ public class BreachApiController {
      */
     @GetMapping("/stats")
     public ResponseEntity<Map<String, Object>> getStats() {
-        // Ensure initial seeding if DB is empty
         if (breachRepository.count() == 0) {
             scraperService.scrapeWikipediaBreaches();
         }

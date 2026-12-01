@@ -93,16 +93,21 @@ export const searchIdentity = async (query, userEmail, engineMode = 'XPOSEDORNOT
     const response = await api.get('/breach/search', { params: { query, userKey: userEmail, engineMode } });
     return response.data;
   } catch (err) {
+    if (err.response && err.response.data) {
+      throw new Error(err.response.data.error || `Request failed (${err.response.status})`);
+    }
     const clean = query.trim().toLowerCase();
     
-    // Test sample emails that match breaches for interactive testing
+    // Standalone fallback only when backend is unreachable
     const sampleMatches = clean.includes("adobe") || clean.includes("canva") || clean.includes("test.user");
     const matched = sampleMatches ? MOCK_BREACHES : [];
 
     return {
       query,
+      identifier: query,
       isExposed: matched.length > 0,
       exposureCount: matched.length,
+      breachesCount: matched.length,
       totalAffectedAccounts: matched.reduce((acc, r) => acc + r.pwnCount, 0),
       breaches: matched,
       dataSource: engineMode === 'LOCAL' ? 'Local Engine H2 Database' : 'XposedOrNot Global Java SDK',
@@ -116,6 +121,9 @@ export const checkPasswordPwned = async (password, userEmail) => {
     const response = await api.post('/password/check', { password }, { params: { userKey: userEmail } });
     return response.data;
   } catch (err) {
+    if (err.response && err.response.data && err.response.status === 400) {
+      throw new Error(err.response.data.error || 'Invalid password input');
+    }
     const encoder = new TextEncoder();
     const data = encoder.encode(password);
     const hashBuffer = await crypto.subtle.digest('SHA-1', data);
@@ -129,7 +137,7 @@ export const checkPasswordPwned = async (password, userEmail) => {
       const text = await hibpRes.text();
       const lines = text.split('\n');
       let count = 0;
-      for (line of lines) {
+      for (const line of lines) {
         const [suff, c] = line.split(':');
         if (suff && suff.trim() === suffix) {
           count = parseInt(c.trim(), 10);
@@ -148,10 +156,12 @@ export const checkPasswordPwned = async (password, userEmail) => {
     } catch (e) {
       return {
         sha1Prefix: prefix,
-        pwnCount: password.length < 8 ? 45200 : 0,
-        isExposed: password.length < 8,
+        sha1SuffixMasked: `****${suffix.slice(-4)}`,
+        pwnCount: 0,
+        isExposed: false,
+        apiUnavailable: true,
         entropyScore: Math.round(password.length * 4.2 * 10) / 10,
-        strengthRating: password.length < 8 ? "WEAK" : "STRONG",
+        strengthRating: password.length < 8 ? "WEAK" : password.length >= 12 ? "STRONG" : "MODERATE",
         timestamp: new Date().toISOString()
       };
     }
