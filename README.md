@@ -134,8 +134,7 @@ npm run dev
 - **Backend**: Java 21 LTS, Spring Boot 3.2.3, Spring Data JPA, H2 In-Memory DB, JSoup 1.17+, Apache Commons Codec, `com.xposedornot` Java SDK.
 - **Frontend**: React 18.2, Vite 5.0, Tailwind CSS 3.4, Lucide React Icons, Google Identity Services SDK (`gsi/client`), Axios.
 - **DevOps**: Docker, Docker Compose, Nginx, GitHub Actions CI/CD ready.
-- **Head of Department**: **Prof. Vipin Kr. Kushwaha** *(HOD CSE/IT)*
-- **Affiliation**: Dr. A.P.J. Abdul Kalam Technical University (AKTU), Lucknow
+  
 
 ---
 
